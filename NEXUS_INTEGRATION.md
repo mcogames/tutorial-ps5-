@@ -29,3 +29,9 @@ const tutorialUrl = tipoAcesso === 'secundaria'
 ```
 
 O domínio e o caminho definitivos só devem ser definidos na integração, depois da aprovação do protótipo e da auditoria do pacote atual do site/NEXUS.
+
+## Aceite dos termos (v1.1.0 / NEXUS 2M.3.31)
+- Endpoint: MCO PAGAMENTOS `GET ?acao=aceite&id=ACE-XXXXXXXX&whatsapp=55DDDNUMERO&console=ps4|ps5&vaga=primaria|secundaria&jogo=&versao=&ua=`.
+- Grava uma linha na aba `ACEITES` da planilha privada de pedidos (criada sozinha). Reenvio do mesmo `id` não duplica.
+- O parâmetro `jogo` do link (ex.: `index.html?jogo=GTA%20V`) aparece no título dos termos e é gravado no aceite.
+- Para mudar o texto dos termos: editar `termos.js` (na pasta do build) e **subir a versão** `VERSAO` → todos aceitam de novo.

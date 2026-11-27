@@ -1,3 +1,9 @@
+# MCO GAMES — Central de Instalação v1.1.0
+
+Novidade: termos por vaga com aceite gravado (ver CHANGELOG.md). Publicar: PUBLICAR_NO_GITHUB.txt.
+
+---
+
 # MCO GAMES • PS5 — v0.8.0
 
 Atualização focada apenas no tutorial **Cadeado no jogo**.
