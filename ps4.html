@@ -185,10 +185,10 @@ $('modalClose').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal
 const hinted=params.get('licenca')?.toLowerCase();if(hinted==='primaria')$('primaryChoice').style.borderColor='#43e8ff';if(hinted==='secundaria')$('secondaryChoice').style.borderColor='#43e8ff';
 })();
 </script><script id="mco-termos">
-/* MCO GAMES — Termos da vaga + aceite (Central de Instalação v1.1.0 · NEXUS 2M.3.31)
+/* MCO GAMES — Termos da vaga + aceite (Central de Instalação v1.2.0 · NEXUS 2M.11.00)
  * O cliente escolhe Primária/Secundária, lê os termos daquela vaga, informa o WhatsApp e aceita.
  * O aceite é gravado pelo MCO PAGAMENTOS (acao=aceite) na aba ACEITES da planilha privada.
- * Neste aparelho, o aceite fica lembrado: não pede de novo para a mesma vaga e versão dos termos.
+ * Neste aparelho, o aceite fica lembrado por JOGO: não pede de novo para o mesmo jogo, vaga e versão dos termos.
  * Nunca pede senha, e-mail da conta ou código. O Cadeado no jogo não passa por aqui (ajuda livre). */
 (function () {
   'use strict';
@@ -243,6 +243,20 @@ const hinted=params.get('licenca')?.toLowerCase();if(hinted==='primaria')$('prim
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
   function jogo() {
     try { var p = new URLSearchParams(location.search); return (p.get('jogo') || p.get('game') || '').trim().slice(0, 90); } catch (_) { return ''; }
+  }
+  /* v1.2.0: um aceite por jogo. A página Meus Jogos (mesmo endereço base) grava com esta MESMA chave quando o cliente aceita lá. */
+  function chave(consoleTipo, vaga) {
+    var j = jogo().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+    return consoleTipo + '_' + vaga + (j ? '_' + j : '');
+  }
+  function licenca() {
+    var l = ''; try { l = (new URLSearchParams(location.search).get('licenca') || '').toLowerCase(); } catch (_) {}
+    return l === 'primaria' || l === 'secundaria' ? l : '';
+  }
+  function avisar(t) {
+    var e = document.createElement('div'); e.setAttribute('role', 'status'); e.textContent = t;
+    e.style.cssText = 'position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:520px;z-index:9999;background:#fff;color:#07243a;border-radius:12px;padding:13px 16px;font:700 15px/1.4 Inter,system-ui,Arial,sans-serif;text-align:center';
+    document.body.appendChild(e); setTimeout(function () { e.remove(); }, 4200);
   }
   function novoId() {
     var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '', a = new Uint32Array(8);
@@ -350,7 +364,7 @@ const hinted=params.get('licenca')?.toLowerCase();if(hinted==='primaria')$('prim
       var a = { id: novoId(), whatsapp: '55' + d, console: consoleTipo, vaga: vaga, jogo: j, versao: VERSAO, quando: new Date().toISOString() };
       var pend = ler(KEY_PEND); pend[a.id] = a; gravar(KEY_PEND, pend);
       var aceites = ler(KEY);
-      aceites[consoleTipo + '_' + vaga] = { id: a.id, versao: VERSAO, quando: a.quando, final: d.slice(-4) };
+      aceites[chave(consoleTipo, vaga)] = { id: a.id, versao: VERSAO, quando: a.quando, final: d.slice(-4) };
       gravar(KEY, aceites);
       enviar(a).then(function (foi) {
         if (foi) { var p2 = ler(KEY_PEND); delete p2[a.id]; gravar(KEY_PEND, p2); }
@@ -364,12 +378,21 @@ const hinted=params.get('licenca')?.toLowerCase();if(hinted==='primaria')$('prim
   window.mcoTermosGate = function (consoleTipo, vaga, cb) {
     consoleTipo = consoleTipo === 'ps4' ? 'ps4' : 'ps5';
     if (vaga !== 'primaria' && vaga !== 'secundaria') { cb(); return; }
-    var a = ler(KEY)[consoleTipo + '_' + vaga];
+    var lic = licenca();
+    if (lic && vaga !== lic) { avisar('Você comprou a vaga ' + (lic === 'primaria' ? 'PRIMÁRIA' : 'SECUNDÁRIA') + '. Siga só o passo a passo dela.'); return; }
+    var a = ler(KEY)[chave(consoleTipo, vaga)];
     if (a && a.versao === VERSAO) { cb(); return; }
     if (document.getElementById('mcoTermos')) return;
     abrir(consoleTipo, vaga, cb);
   };
   window.mcoTermosVersao = VERSAO;
+  /* v1.2.0: o link da compra (licenca=) abre direto na vaga certa e esconde a outra. Sem licenca, nada muda. */
+  if (licenca()) {
+    var outra = licenca() === 'primaria' ? ['chooseSecondary', 'menuSecondary', 'secondaryChoice'] : ['choosePrimary', 'menuInstall', 'primaryChoice'];
+    outra.forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    var certa = document.getElementById(licenca() === 'primaria' ? 'choosePrimary' : 'chooseSecondary') || document.getElementById(licenca() === 'primaria' ? 'primaryChoice' : 'secondaryChoice');
+    if (certa) setTimeout(function () { certa.click(); }, 60);
+  }
   try { reenviarPendentes(); } catch (_) {}
 })();
 
